@@ -48,6 +48,19 @@ public sealed class PresenceService
         return user;
     }
 
+    /// <summary>
+    /// Actualiza la ubicación (pin) de un usuario, p. ej. con la geolocalización
+    /// real del navegador. Notifica el cambio si el usuario existe.
+    /// </summary>
+    public void UpdateLocation(string id, double lat, double lng)
+    {
+        if (_users.TryGetValue(id, out var user))
+        {
+            _users[id] = user with { Lat = lat, Lng = lng };
+            NotifyChange();
+        }
+    }
+
     /// <summary>Elimina un usuario por Id. Notifica el cambio si existía.</summary>
     public void Leave(string id)
     {

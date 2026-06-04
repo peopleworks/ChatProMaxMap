@@ -6,6 +6,7 @@
 @using ChatProMaxMap.Services
 @implements IDisposable
 @inject PresenceService Presence
+@inject IJSRuntime JS
 
 <PageTitle>Chat · ChatProMax</PageTitle>
 
@@ -81,6 +82,7 @@ else
     private string nombre = string.Empty;
     private string textoMensaje = string.Empty;
     private ConnectedUser? currentUser;
+    private DotNetObjectReference<Chat>? selfRef;
 
     protected override void OnInitialized()
     {
@@ -89,7 +91,7 @@ else
         Presence.OnChange += OnPresenceChanged;
     }
 
-    private void Entrar()
+    private async Task Entrar()
     {
         if (string.IsNullOrWhiteSpace(nombre))
         {
@@ -97,6 +99,21 @@ else
         }
 
         currentUser = Presence.Join(nombre.Trim());
+
+        // Pide la ubicación real del navegador; al obtenerla, el callback
+        // UpdateLocation moverá el pin. Si se niega, queda el pin inicial.
+        selfRef ??= DotNetObjectReference.Create(this);
+        await JS.InvokeVoidAsync("chatMap.requestLocation", selfRef);
+    }
+
+    /// <summary>Llamado desde map.js con la geolocalización del navegador.</summary>
+    [JSInvokable]
+    public void UpdateLocation(double lat, double lng)
+    {
+        if (currentUser is not null)
+        {
+            Presence.UpdateLocation(currentUser.Id, lat, lng);
+        }
     }
 
     private void Enviar()
@@ -110,11 +127,11 @@ else
         textoMensaje = string.Empty;
     }
 
-    private void OnNombreKeyDown(KeyboardEventArgs e)
+    private async Task OnNombreKeyDown(KeyboardEventArgs e)
     {
         if (e.Key == "Enter")
         {
-            Entrar();
+            await Entrar();
         }
     }
 
@@ -142,5 +159,6 @@ else
         {
             Presence.Leave(currentUser.Id);
         }
+        selfRef?.Dispose();
     }
 }

@@ -67,6 +67,23 @@ window.chatMap = (function () {
         }
     }
 
+    // Pide la geolocalización del navegador y la devuelve al servidor vía el
+    // DotNetObjectReference (método [JSInvokable] UpdateLocation). Si el usuario
+    // niega el permiso o no está disponible, no hace nada (queda el pin previo).
+    function requestLocation(dotNetRef) {
+        if (!("geolocation" in navigator)) {
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                dotNetRef.invokeMethodAsync("UpdateLocation", pos.coords.latitude, pos.coords.longitude);
+            },
+            () => { /* permiso denegado o error: se mantiene la ubicación actual */ },
+            { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+        );
+    }
+
     function dispose(elementId) {
         const inst = instances.get(elementId);
         if (!inst) {
@@ -77,5 +94,5 @@ window.chatMap = (function () {
         instances.delete(elementId);
     }
 
-    return { init, updatePins, dispose };
+    return { init, updatePins, dispose, requestLocation };
 })();

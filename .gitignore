@@ -22,6 +22,9 @@ coverage/
 # Verification artifacts (local)
 verify-shots/
 
+# Capturas sueltas pegadas en la raíz (no son del proyecto)
+/*.png
+
 # .NET local tooling
 *.nupkg
 project.lock.json
