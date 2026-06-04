@@ -1,0 +1,6 @@
+/* Leaflet necesita una altura explícita o el mapa se renderiza a 0px. */
+.mapa-container {
+    height: 24rem;
+    width: 100%;
+    border-radius: .375rem;
+}

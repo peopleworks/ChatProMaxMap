@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="ChatProMaxMap.csproj" />
+  <Project Path="ChatProMaxMap.Tests/ChatProMaxMap.Tests.csproj" />
+</Solution>

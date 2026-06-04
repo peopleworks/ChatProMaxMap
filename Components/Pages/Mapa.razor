@@ -1,0 +1,83 @@
+@* Mapa de presencia (Leaflet). Componente embebido: refleja en vivo los
+   usuarios conectados del PresenceService como pines, vía JS interop. No
+   gestiona identidad; solo dibuja el estado compartido. *@
+@rendermode InteractiveServer
+@using ChatProMaxMap.Services
+@implements IAsyncDisposable
+@inject PresenceService Presence
+@inject IJSRuntime JS
+
+<div id="@mapElementId" class="mapa-container"></div>
+
+@code {
+    // Id único por instancia: evita colisiones si hubiera dos mapas o
+    // prerender + render interactivo.
+    private readonly string mapElementId = $"mapa-{Guid.NewGuid():N}";
+
+    private bool mapInitialized;
+    private bool disposed;
+
+    protected override void OnInitialized()
+    {
+        // Suscripción temprana; el handler se protege hasta que el mapa exista.
+        Presence.OnChange += OnPresenceChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        // map.js es un script clásico que expone window.chatMap.
+        await JS.InvokeVoidAsync("chatMap.init", mapElementId);
+        mapInitialized = true;
+
+        // Dibuja los usuarios que ya estaban conectados antes de montar el mapa.
+        await PushPinsAsync();
+    }
+
+    private void OnPresenceChanged()
+    {
+        // El evento puede venir de otro circuito/hilo: volvemos al del componente.
+        _ = InvokeAsync(PushPinsAsync);
+    }
+
+    private async Task PushPinsAsync()
+    {
+        if (disposed || !mapInitialized)
+        {
+            return;
+        }
+
+        var pins = Presence.Users
+            .Where(u => u.Lat is not null && u.Lng is not null)
+            .Select(u => new { id = u.Id, nombre = u.Nombre, lat = u.Lat, lng = u.Lng })
+            .ToArray();
+
+        try
+        {
+            await JS.InvokeVoidAsync("chatMap.updatePins", mapElementId, pins);
+        }
+        catch (JSDisconnectedException)
+        {
+            // El circuito se cerró mientras actualizábamos; nada que hacer.
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        Presence.OnChange -= OnPresenceChanged; // primero (sync, no puede fallar)
+
+        try
+        {
+            await JS.InvokeVoidAsync("chatMap.dispose", mapElementId);
+        }
+        catch (JSDisconnectedException)
+        {
+            // La pestaña ya se cerró; el DOM del navegador desapareció.
+        }
+    }
+}

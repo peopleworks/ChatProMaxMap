@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <!-- El proyecto de tests vive en una subcarpeta; el SDK Web incluye *.cs de
+       forma recursiva, así que lo excluimos explícitamente de esta compilación. -->
+  <ItemGroup>
+    <Compile Remove="ChatProMaxMap.Tests\**" />
+    <Content Remove="ChatProMaxMap.Tests\**" />
+    <EmbeddedResource Remove="ChatProMaxMap.Tests\**" />
+    <None Remove="ChatProMaxMap.Tests\**" />
+  </ItemGroup>
+
+</Project>
